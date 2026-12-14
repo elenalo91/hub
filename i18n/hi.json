@@ -7537,7 +7537,7 @@
  "web.star.go": "GitHub पर स्टार दें",
  "web.star.review": "Product Hunt पर समीक्षा दें",
  "web.star.text_review": "एक स्टार या ईमानदार समीक्षा दूसरों को इसे खोजने में मदद करती है",
- "web.star.thanks": "स्टार के लिए धन्यवाद",
+ "web.star.text": "एक स्टार दूसरों को इसे खोजने में मदद करता है",
  "web.star.title": "Hub पसंद आ रहा है?",
  "web.state.crew_note": ", निष्पादक: {n}",
  "web.strip.asks_connect": "{tool} से जुड़ने की अनुमति माँग रहा है",

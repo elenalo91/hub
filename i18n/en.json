@@ -7479,7 +7479,7 @@
  "web.star.go": "Star on GitHub",
  "web.star.review": "Review on Product Hunt",
  "web.star.text_review": "A star or an honest review helps others find it",
- "web.star.thanks": "Thanks for the star",
+ "web.star.text": "A star helps others find it",
  "web.star.close": "Close",
  "web.state.crew_note": ", executors: {n}",
  "web.strip.asks_connect": "Asks to connect {tool}",

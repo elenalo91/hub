@@ -7597,7 +7597,7 @@
  "web.star.go": "Estrella en GitHub",
  "web.star.review": "Reseña en Product Hunt",
  "web.star.text_review": "Una estrella o una reseña sincera ayuda a otros a encontrarlo",
- "web.star.thanks": "Gracias por la estrella",
+ "web.star.text": "Una estrella ayuda a otros a encontrarlo",
  "web.star.title": "¿Te gusta Hub?",
  "web.state.crew_note": ", ejecutores: {n}",
  "web.strip.asks_connect": "Solicita conectar {tool}",

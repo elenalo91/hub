@@ -7580,7 +7580,7 @@
  "web.star.go": "Étoile sur GitHub",
  "web.star.review": "Avis sur Product Hunt",
  "web.star.text_review": "Une étoile ou un avis sincère aide les autres à le trouver",
- "web.star.thanks": "Merci pour l’étoile",
+ "web.star.text": "Une étoile aide les autres à le trouver",
  "web.star.title": "Hub vous plaît ?",
  "web.state.crew_note": ", exécutants : {n}",
  "web.strip.asks_connect": "Demande de connecter {tool}",
