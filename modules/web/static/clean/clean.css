@@ -252,15 +252,12 @@ html.th-clean.th-clean-footcounts .aside-foot .slot-sidebar-footer { flex: 1 1 1
 html.th-clean .aside-foot .slot-sidebar-footer { display: flex; justify-content: flex-end; flex: 1 1 0; min-width: 0; }
 /* "Enjoying Hub?" (js/starcard.js, the layout in css/sidebar.css): the stack between the list and ☰ with the limits, as the
    Figma component Clean/Enjoying stack draws it. No fade of its own: the list's own bottom fade (.list[data-clean-fade~="down"])
-   runs out above it. Title 14/20 Medium, line 12/16 Regular in the theme's font; the theme's star (Forma) in #FFBF24, the
-   theme's cross 12 in --c-t2 */
+   runs out above it. Title 14/20 Medium, line 12/16 Regular in the theme's font; the mockup's signs, the cross in --c-t2 */
 html.th-clean .star-card { margin: 0 12px; color: var(--c-t1); }
 html.th-clean .star-card::before { display: none; }
 html.th-clean .star-t { font: 500 var(--c-fs)/var(--c-lh) var(--font); letter-spacing: -0.1px; color: var(--c-t1); }
 html.th-clean .star-s { font: 400 var(--c-fs-s)/var(--c-lh-s) var(--font); color: var(--plate-t2); }
-html.th-clean .star-card .star-ic.icon.kit-img[data-clean-mask] { color: var(--star); }   /* the theme's icons are masks: the colour is the text's */
 html.th-clean .star-x { color: var(--c-t2); }
-html.th-clean .star-x .icon.kit-img[data-clean-mask] { color: inherit; }
 html.th-clean .star-card :is(.star-go, .star-pr, .star-x):focus-visible { outline: 2px solid var(--c-ring); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
   html.th-clean .star-plate > a:hover { background-color: var(--c-hover); }

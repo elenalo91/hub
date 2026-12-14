@@ -60,6 +60,14 @@ def inherited_test(test):
     return next(c for c in type(test).__mro__ if name in c.__dict__) is not type(test)
 
 
+STAR_SIGNS = ("(() => { const c = document.getElementById('star-card'), f = (n) => n && [n.getAttribute('viewBox'), Math.round(n.getBoundingClientRect().width),"
+              " n.querySelectorAll('path').length, n.querySelectorAll('*').length, getComputedStyle(n.querySelector('path')).fill];"
+              " return [f(c.querySelector('[data-plate=\"review\"] .star-sign svg')), f(c.querySelector('[data-plate=\"star\"] .star-sign svg')),"
+              " [...c.querySelectorAll('.star-x')].map((x) => f(x.querySelector('svg'))), c.querySelectorAll('use, .kit-img').length]; })()")
+# the designer's three signs: Product Hunt's mark (its red, the P cut out of the circle), the filled star in the star's yellow, the
+# cross 12 in the colour of the cross's text — one path each, the same in Classic and Clean
+STAR_SIGNS_SEEN = [["0 0 22 22", 22, 1, 1, "rgb(255, 94, 80)"], ["0 0 18 18", 18, 1, 1, "rgb(255, 191, 36)"]]
+
 class PageInChrome(test_web.WebTest):
     def setUp(self):
         # a class named whole (`tests.test_web_e2e.CleanTheme`) loads everything it inherits; load_tests below keeps only
@@ -21426,20 +21434,18 @@ class PageInChrome(test_web.WebTest):
         self.assertEqual(got[-1]["eval"]["plates"], [self.REVIEW])
         self.assertEqual(got[-1]["eval"]["kept"], ["gone", None])
 
-    def test_the_star_card_in_classic_draws_the_pages_own_icons(self):
-        # Classic: the star and the cross are the sprite's icons (m_outlined, like every other sign of the page), not masks of Clean's files
+    def test_the_star_card_in_classic_draws_the_designers_signs(self):
+        # Classic: the plates carry the mockup's own signs (inline, not the sprite's star and cross): the review, the star, the crosses
         self.star_stand()
         self.star_answer()
         got = self.page({"go": f"http://127.0.0.1:{self.port}/#/"}, {"until": "!!document.getElementById('star-card')", "ms": 8000},
-                        {"eval": "(() => { const c = document.querySelector('#star-card [data-plate=\"star\"]'); return [c.querySelector('.star-ic use')?.getAttribute('href'),"
-                                 " c.querySelector('.star-x use')?.getAttribute('href'), c.querySelectorAll('[class*=\"-ic\"]:not(svg)').length,"
-                                 " getComputedStyle(c.querySelector('.star-ic')).fill]; })()"})
+                        {"eval": "(document.getElementById('star-card').dataset.open = '1', 1)"}, {"sleep": 300},
+                        {"eval": STAR_SIGNS}, {"eval": "getComputedStyle(document.querySelector('#star-card .star-x')).color"})
         self.assertTrue(got[1]["until"])
-        icons = got[-1]["eval"]
-        self.assertTrue(icons[0].endswith("#i-star"), icons)
-        self.assertTrue(icons[1].endswith("#i-close"), icons)
-        self.assertEqual(icons[2], 0)   # no span drawn by a mask
-        self.assertEqual(icons[3], "rgb(255, 191, 36)")   # the star's yellow (#FFBF24)
+        review, star, crosses, sprite = got[-2]["eval"]
+        self.assertEqual([review, star], STAR_SIGNS_SEEN)
+        self.assertEqual(crosses, [["0 0 12 12", 12, 1, 1, got[-1]["eval"]]] * 2)
+        self.assertEqual(sprite, 0)   # no sprite icon and no mask in the stack
 
     def test_the_cross_of_the_star_card_is_a_44_px_target_on_a_touch_screen_and_looks_the_same(self):
         # the cross is a 20 px circle on every screen; on a touch screen a hidden zone of 12 px around it makes the tap target
@@ -32529,7 +32535,7 @@ class CleanTheme(PageInChrome):
                  " a = c.getBoundingClientRect(), aside = document.querySelector('aside').getBoundingClientRect(),"
                  " foot = document.getElementById('aside-foot').getBoundingClientRect();"
                  " return [document.documentElement.classList.contains('th-clean-dark'), cs.backgroundColor.match(/\\/ ([0-9.]+)\\)/)?.[1] ?? null,"
-                 " ic.backgroundColor, getComputedStyle(c, '::before').display, p.querySelector('a').scrollWidth <= p.querySelector('a').clientWidth,"
+                 " ic.color, getComputedStyle(c, '::before').display, p.querySelector('a').scrollWidth <= p.querySelector('a').clientWidth,"
                  " a.left >= aside.left && a.right <= aside.right, a.bottom <= foot.top + 1, getComputedStyle(c.querySelector('.star-go')).backgroundColor]; })()")
         for theme, alpha, star, dark in (("core:clean-light", None, "rgb(255, 191, 36)", False), ("core:clean-dark", None, "rgb(255, 191, 36)", True)):
             with self.subTest(theme=theme):
@@ -32546,18 +32552,22 @@ class CleanTheme(PageInChrome):
                 self.assertEqual(seen[2], star)
                 self.assertEqual(seen[3:7], ["none", True, True, True])   # no own gradient, nothing runs out of the card, it sits above the footer
 
-    def test_the_star_card_in_clean_uses_the_themes_star_and_cross(self):
-        # Clean: the star and the cross are the theme's icons (Forma), masked and coloured by the text: the star yellow, the cross grey
+    def test_the_star_card_in_clean_draws_the_designers_signs_in_both_themes(self):
+        # Clean: the same signs as in Classic, the cross in the theme's --c-t2 (light and dark)
         self.star_answer("hub")
-        got = self.page({"go": "about:blank"}, {"local": {"hub.theme": json.dumps({"id": "core:clean-light"})}},
-                        {"go": f"http://127.0.0.1:{self.port}/#/"},
-                        {"until": "!!document.querySelector('#star-card .star-ic[data-clean-mask]')", "ms": 8000},
-                        {"eval": "(() => { const c = document.querySelector('#star-card [data-plate=\"star\"]'), s = c.querySelector('.star-ic'), x = c.querySelector('.star-x .icon');"
-                                 " const has = (n, f) => [n.style.backgroundImage, n.style.getPropertyValue('--clean-mask')].join(' ').includes(f);"
-                                 " return [has(s, '/clean/i/star.svg'), has(x, '/clean/i/close.svg'),"
-                                 " getComputedStyle(s).backgroundColor, getComputedStyle(x).backgroundColor === getComputedStyle(c.querySelector('.star-x')).color]; })()"})
-        self.assertTrue(got[3]["until"])
-        self.assertEqual(got[-1]["eval"], [True, True, "rgb(255, 191, 36)", True])
+        for theme in ("core:clean-light", "core:clean-dark"):
+            with self.subTest(theme=theme):
+                got = self.page({"go": "about:blank"}, {"local": {"hub.theme": json.dumps({"id": theme})}},
+                                {"go": f"http://127.0.0.1:{self.port}/#/"},
+                                {"until": "!!document.getElementById('star-card') && document.documentElement.classList.contains('th-clean')", "ms": 8000},
+                                {"eval": "(document.getElementById('star-card').dataset.open = '1', 1)"}, {"sleep": 300}, {"eval": STAR_SIGNS},
+                                {"eval": "(() => { const p = document.createElement('i'); p.style.color = 'var(--c-t2)'; document.body.append(p);"
+                                         " const c = getComputedStyle(p).color; p.remove(); return c; })()"})
+                self.assertTrue(got[3]["until"])
+                review, star, crosses, sprite = got[-2]["eval"]
+                self.assertEqual([review, star], STAR_SIGNS_SEEN)
+                self.assertEqual(crosses, [["0 0 12 12", 12, 1, 1, got[-1]["eval"]]] * 2)
+                self.assertEqual(sprite, 0)
 
     def test_the_away_item_of_the_menu_has_the_forma_icon_in_clean_light_and_dark(self):
         # Clean draws its own icons (the Forma pack): the "Away…" item takes clean/i/away.svg, in the dark theme clean/id/away.svg

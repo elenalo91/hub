@@ -156,14 +156,13 @@ details.resting > .btn { margin: var(--space-1) var(--space-2); }
 .star-t { font-size: var(--text-sm); font-weight: 500; line-height: 20px; letter-spacing: -0.1px; }
 .star-s { font-size: var(--text-xs); font-weight: 400; line-height: 16px; color: var(--plate-t2); }
 .star-sign { width: 32px; height: 32px; border-radius: 16px; display: grid; place-items: center; background: rgb(255 255 255 / 0.9); }
-.star-card .star-ic { width: 18px; height: 18px; color: var(--star); }   /* the sprite's star; the theme's own in Clean */
-.star-ph, .star-ph svg { display: block; width: 22px; height: 22px; }
+.star-card .star-ic { color: var(--star); }   /* the mockup's signs (js/starcard.js), drawn in the colour of their text */
+.star-ic, .star-ph, .star-xi { display: block; line-height: 0; }
 .list:focus { outline: none; }   /* the list takes the focus from a closed card (js/starcard.js): the next Tab goes to its first row */
 .star-x { position: absolute; z-index: 2; top: -8px; inset-inline-end: -8px; width: 20px; height: 20px; padding: 0; display: grid; place-items: center;
   border: 0; border-radius: 10px; background: var(--background); color: var(--muted-foreground); cursor: pointer;
   box-shadow: 0 1px 1px rgb(24 24 27 / 0.04), 0 0 1px rgb(24 24 27 / 0.12);
   opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
-.star-x .icon { width: 12px; height: 12px; }
 /* folded: the plate behind is a strip, empty */
 .star-card[data-plates~="review"][data-plates~="star"] [data-plate="review"] { z-index: 1; margin-top: 10px; }
 .star-card[data-plates~="review"] [data-plate="star"] { align-self: start; height: 40px; margin-inline: 2.5%; overflow: hidden; opacity: 0.7; }
