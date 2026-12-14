@@ -145,7 +145,7 @@ details.resting > .btn { margin: var(--space-1) var(--space-2); }
 .star-card::before { content: ""; position: absolute; inset: auto 0 100% 0; height: 24px; pointer-events: none;
   background: linear-gradient(to bottom, transparent, var(--shell)); }
 .star-plate { grid-area: 1 / 1; position: relative; min-width: 0; border-radius: 12px;
-  transition: opacity var(--dur-fast) var(--ease-out), margin var(--dur-fast) var(--ease-out); }
+  transition: opacity var(--dur-fast) var(--ease-out); }
 .star-plate[data-plate="review"] { background: var(--review-tint); }
 .star-plate[data-plate="star"] { background: var(--star-tint); }
 .star-plate > a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 60px;
@@ -153,8 +153,8 @@ details.resting > .btn { margin: var(--space-1) var(--space-2); }
   transition: background-color var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
 .star-w { display: grid; min-width: 0; }
 .star-t, .star-s { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.star-t { font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: -0.1px; }
-.star-s { font-size: 12px; font-weight: 400; line-height: 16px; color: var(--plate-t2); }
+.star-t { font-size: var(--text-sm); font-weight: 500; line-height: 20px; letter-spacing: -0.1px; }
+.star-s { font-size: var(--text-xs); font-weight: 400; line-height: 16px; color: var(--plate-t2); }
 .star-sign { width: 32px; height: 32px; border-radius: 16px; display: grid; place-items: center; background: rgb(255 255 255 / 0.9); }
 .star-card .star-ic { width: 18px; height: 18px; color: var(--star); }   /* the sprite's star; the theme's own in Clean */
 .star-ph, .star-ph svg { display: block; width: 22px; height: 22px; }
