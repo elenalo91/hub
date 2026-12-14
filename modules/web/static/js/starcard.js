@@ -1,13 +1,15 @@
 // "Enjoying Hub? Star on GitHub": a small card at the bottom of the session list, over ☰ and the limits. It appears once the
 // hub's chat has given its first finished answer (the person has seen the hub work), not at install. Nothing is requested
 // from anywhere: the button is a plain link to the repository that opens in a new tab; the page cannot know whether the star
-// was given (that needs a GitHub sign-in), so the card goes away for good after the click or the cross.
+// was given (that needs a GitHub sign-in), so the card goes away for good after the click or the cross. The second button
+// is a plain link to the hub's reviews on Product Hunt: after it the card leaves at once, with no "thanks for the star".
 // "Gone" is kept in this browser (localStorage): it is a matter of this screen, not of the hub's state.
 import { $, el, icon, kit } from "./dom.js";
 import { S } from "./state.js";
 import { t } from "./i18n.js";
 
 export const STAR_URL = "https://github.com/icons8/hub";
+export const REVIEW_URL = "https://www.producthunt.com/products/hub-20/reviews";
 export const STAR_KEY = "hub.star";   // "gone" — the card is closed for good in this browser
 const THANKS_MS = 3000;   // "Thanks for the star" stays this long, then the card leaves
 
@@ -49,9 +51,15 @@ function ask(card) {
   };
   go.addEventListener("click", thank);
   go.addEventListener("auxclick", (e) => { if (e.button === 1) setTimeout(thank); });   // a middle click opens the tab without a click; the link stays until it has
+  const review = el("a", "btn star-pr", t("web.star.review"));
+  review.href = REVIEW_URL;
+  review.target = "_blank";
+  review.rel = "noopener noreferrer";
+  review.addEventListener("click", shut);   // no star was given: the card just leaves
+  review.addEventListener("auxclick", (e) => { if (e.button === 1) setTimeout(shut); });
   card.setAttribute("role", "region");
   card.setAttribute("aria-label", t("web.star.title"));
-  card.replaceChildren(star(), el("p", "star-t", t("web.star.title")), el("p", "star-s", t("web.star.text")), close, go);
+  card.replaceChildren(star(), el("p", "star-t", t("web.star.title")), el("p", "star-s", t("web.star.text_review")), close, go, review);
 }
 
 function say(card) {   // a star and "Thanks for the star", read out (role=status)
@@ -65,7 +73,8 @@ function say(card) {   // a star and "Thanks for the star", read out (role=statu
 function keepFocus(card) {
   const at = document.activeElement;
   if (!card.contains(at)) return () => {};
-  const same = at.classList.contains("star-x") ? ".star-x" : at.classList.contains("star-go") ? ".star-go" : "";
+  const same = at.classList.contains("star-x") ? ".star-x" : at.classList.contains("star-go") ? ".star-go"
+    : at.classList.contains("star-pr") ? ".star-pr" : "";
   return () => {
     const there = same && $("star-card")?.querySelector(same);
     if (there) return there.focus({ preventScroll: true });

@@ -21284,7 +21284,7 @@ class PageInChrome(test_web.WebTest):
     STAR = ("(() => { const c = document.getElementById('star-card'); if (!c) return null; const a = c.querySelector('a');"
             " return [c.querySelector('.star-t')?.textContent, a?.textContent, a?.getAttribute('href'), a?.target, a?.rel,"
             " c.previousElementSibling?.id, c.nextElementSibling?.id, localStorage.getItem('hub.star'), c.dataset.state]; })()")
-    STAR_NO_TAB = "(document.addEventListener('click', (e) => { if (e.target.closest('.star-go')) e.preventDefault(); }, true), 1)"   # the tests open no GitHub
+    STAR_NO_TAB = "(document.addEventListener('click', (e) => { if (e.target.closest('.star-go, .star-pr')) e.preventDefault(); }, true), 1)"   # the tests open no GitHub, no Product Hunt
 
     def star_stand(self):
         self.ev("session.requested", "hub", session_id="s-h", cwd="/h", kind="hub", channel="cli", owner=True)
@@ -21313,7 +21313,7 @@ class PageInChrome(test_web.WebTest):
         # the text, a plain link to the repository in a new tab with no opener, the place: the list, the card, then the footer
         self.assertEqual(got[1]["eval"], ["Enjoying Hub?", "Star on GitHub", "https://github.com/icons8/hub", "_blank",
                                          "noopener noreferrer", "list", "aside-foot", None, "ask"])
-        self.assertEqual(got[2]["eval"], ["star-x", "btn solid star-go"])   # the order of Tab: the cross, then the button
+        self.assertEqual(got[2]["eval"], ["star-x", "btn solid star-go", "btn star-pr"])   # the order of Tab: the cross, the star, the review
         got = self.page({"eval": "(document.querySelector('.star-x').click(), 1)"}, {"until": "!document.getElementById('star-card')"},
                         {"eval": "localStorage.getItem('hub.star')"}, {"go": "about:blank"}, {"go": url},
                         {"until": "!!document.querySelector('#list li[data-m=\"hub\"]')"}, {"sleep": 800}, {"eval": self.STAR})
@@ -21341,6 +21341,25 @@ class PageInChrome(test_web.WebTest):
         self.assertIsNone(got[8]["eval"])
         self.assertEqual(got[9]["eval"], "gone")
         self.assertIsNone(got[-1]["eval"])
+
+    def test_the_review_button_opens_product_hunt_and_closes_the_card_for_good_without_thanks(self):
+        # the second button of the card: a plain link to the hub's reviews on Product Hunt in a new tab with no opener; after
+        # the click the card leaves at once (no "Thanks for the star": no star was given) and stays away after a reload
+        self.star_stand()
+        self.star_answer()
+        url = f"http://127.0.0.1:{self.port}/#/"
+        review = ("(() => { const a = document.querySelector('#star-card .star-pr'); return a && [a.textContent, a.getAttribute('href'),"
+                  " a.target, a.rel, document.querySelector('#star-card .star-s')?.textContent]; })()")
+        got = self.page({"go": url}, {"until": "!!document.getElementById('star-card')", "ms": 8000}, {"eval": self.STAR_NO_TAB},
+                        {"eval": review}, {"eval": "(document.querySelector('.star-pr').click(), 1)"},
+                        {"eval": "[document.getElementById('star-card')?.dataset.state ?? null, localStorage.getItem('hub.star')]"},
+                        {"go": "about:blank"}, {"go": url},
+                        {"until": "!!document.querySelector('#list li[data-m=\"hub\"]')"}, {"sleep": 800}, {"eval": self.STAR})
+        self.assertTrue(got[1]["until"])
+        self.assertEqual(got[3]["eval"], ["Review on Product Hunt", "https://www.producthunt.com/products/hub-20/reviews", "_blank",
+                                          "noopener noreferrer", "A star or an honest review helps others find it"])
+        self.assertEqual(got[5]["eval"], [None, "gone"])   # gone at once, no thank-you line
+        self.assertIsNone(got[-1]["eval"])   # reloaded: the card does not return
 
     def test_the_star_card_in_classic_draws_the_pages_own_icons(self):
         # Classic: the star and the cross are the sprite's icons (m_outlined, like every other sign of the page), not masks of Clean's files

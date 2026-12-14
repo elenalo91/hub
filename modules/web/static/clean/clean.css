@@ -262,11 +262,14 @@ html.th-clean .star-s { margin-top: 2px; font: 400 var(--c-fs-s)/var(--c-lh-s) v
 html.th-clean .star-x { width: 24px; height: 24px; margin: -4px -4px 0 0; border-radius: 6px; color: var(--c-t2); }
 html.th-clean .star-go { margin-top: 12px; min-height: calc(24px * var(--c-rel)); padding: 3px 8px; border-radius: 8px; background: var(--foreground); color: var(--background);
   font: 500 var(--c-fs-s)/var(--c-lh-s) var(--font); }
-html.th-clean .star-card :is(.star-go, .star-x):focus-visible { outline: 2px solid var(--c-ring); outline-offset: 2px; }
+html.th-clean .star-card .star-pr { margin-top: 8px; min-height: calc(24px * var(--c-rel)); padding: 3px 8px; border-radius: 8px;
+  border-color: color-mix(in oklch, var(--c-t1) 16%, transparent); background: transparent; color: var(--c-t1); font: 500 var(--c-fs-s)/var(--c-lh-s) var(--font); }
+html.th-clean .star-card :is(.star-go, .star-pr, .star-x):focus-visible { outline: 2px solid var(--c-ring); outline-offset: 2px; }
 html.th-clean .star-card[data-state="thanks"] { padding: 10px 12px; }
 @media (hover: hover) and (pointer: fine) {
   html.th-clean .star-x:hover { background: var(--c-hover); color: var(--c-t1); }
   html.th-clean .star-go:hover { background: color-mix(in oklch, var(--foreground) 85%, var(--background)); }
+  html.th-clean .star-card .star-pr:hover { background: color-mix(in oklch, var(--c-t1) 6%, transparent); }
 }
 @media (pointer: coarse) {
   html.th-clean .star-x { position: relative; width: 36px; height: 36px; margin: -10px -10px 0 0; }
