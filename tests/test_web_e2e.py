@@ -21284,7 +21284,7 @@ class PageInChrome(test_web.WebTest):
     # first), each with its title, line and link; where the stack stands; what this browser keeps; whether it is open
     STAR = ("(() => { const c = document.getElementById('star-card'); if (!c) return null;"
             " const plates = [...c.querySelectorAll('.star-plate')].map((p) => { const a = p.querySelector('a');"
-            " return [p.dataset.plate, p.querySelector('.star-t')?.textContent, p.querySelector('.star-s')?.textContent, a?.textContent,"
+            " return [p.dataset.plate, a?.querySelector('.star-t')?.textContent, a?.querySelector('.star-s')?.textContent,"
             " a?.getAttribute('href'), a?.target, a?.rel]; });"
             " return {plates, around: [c.previousElementSibling?.id, c.nextElementSibling?.id], open: c.dataset.open === '1',"
             " kept: [localStorage.getItem('hub.star'), localStorage.getItem('hub.review')]}; })()")
@@ -21296,12 +21296,14 @@ class PageInChrome(test_web.WebTest):
                 " const s = box('[data-plate=\"star\"]'), r = box('[data-plate=\"review\"]');"
                 " return {review: [hit('[data-plate=\"review\"] .star-pr'), hit('[data-plate=\"review\"] .star-x')],"
                 " star: [hit('[data-plate=\"star\"] .star-go'), hit('[data-plate=\"star\"] .star-x')],"
-                " peek: s && r ? Math.round(r.top - s.top) : null, apart: s && r ? s.bottom <= r.top + 0.5 : null}; })()")
+                " peek: s && r ? Math.round(r.top - s.top) : null, apart: s && r ? s.bottom <= r.top + 0.5 : null,"
+                " heights: [s && Math.round(s.height), r && Math.round(r.height)], gap: s && r ? Math.round(r.top - s.bottom) : null,"
+                " widths: [s && Math.round(s.width), r && Math.round(r.width)], card: Math.round(c.getBoundingClientRect().width)}; })()")
     STAR_NO_TAB = "(document.addEventListener('click', (e) => { if (e.target.closest('.star-go, .star-pr')) e.preventDefault(); }, true), 1)"   # the tests open no GitHub, no Product Hunt
-    REVIEW = ["review", "Enjoying Hub?", "A star or an honest review helps others find it", "Review on Product Hunt",
-              "https://www.producthunt.com/products/hub-20/reviews", "_blank", "noopener noreferrer"]
-    STARRED = ["star", "Enjoying Hub?", "A star helps others find it", "Star on GitHub", "https://github.com/icons8/hub", "_blank",
-               "noopener noreferrer"]
+    # a plate is one link: its title and line inside it, its own page in a new tab with no opener
+    REVIEW = ["review", "Review on Product Hunt", "Takes a minute, helps a lot", "https://www.producthunt.com/products/hub-20/reviews",
+              "_blank", "noopener noreferrer"]
+    STARRED = ["star", "Star on GitHub", "Help developers find Hub", "https://github.com/icons8/hub", "_blank", "noopener noreferrer"]
 
     def star_stand(self):
         self.ev("session.requested", "hub", session_id="s-h", cwd="/h", kind="hub", channel="cli", owner=True)
@@ -21332,7 +21334,7 @@ class PageInChrome(test_web.WebTest):
         self.assertEqual(got[1]["eval"], {"plates": [self.REVIEW, self.STARRED], "around": ["list", "aside-foot"], "open": False,
                                           "kept": [None, None]})
         # the order of Tab: the front plate's cross and link, then the plate behind
-        self.assertEqual(got[2]["eval"], ["star-x", "btn star-pr", "star-x", "btn solid star-go"])
+        self.assertEqual(got[2]["eval"], ["star-x", "star-pr", "star-x", "star-go"])
         # each cross closes only its own plate, for good in this browser: the other one stays, alone, and a reload changes nothing
         got = self.page({"eval": "(document.querySelector('[data-plate=\"review\"] .star-x').click(), 1)"},
                         {"until": "document.querySelectorAll('#star-card .star-plate').length === 1"}, {"eval": self.STAR},
@@ -21351,8 +21353,9 @@ class PageInChrome(test_web.WebTest):
         self.assertIsNone(got[-1]["eval"])   # reloaded: the hub has answered, both plates were closed, nothing returns
 
     def test_the_star_stack_shows_one_plate_and_opens_both_under_the_pointer(self):
-        # Like a stack of notices: at rest only the front plate (the review) can be used, the star plate peeks out from behind
-        # it by a strip; the pointer over the stack opens it, both plates side by side; the pointer away folds it again
+        # Like a stack of notices: at rest only the front plate (the review) can be used, with no cross; the star plate is an
+        # empty strip 40 high and 95% wide behind it, 10 of it over the front one. The pointer over the stack opens it: both
+        # plates whole, 60 high, 8 apart, each with its cross; the pointer away folds it again
         self.star_stand()
         self.star_answer()
         got = self.page({"size": [1440, 900]}, {"go": f"http://127.0.0.1:{self.port}/#/"},
@@ -21360,30 +21363,37 @@ class PageInChrome(test_web.WebTest):
                         {"hover": "#star-card [data-plate=\"review\"] .star-s"}, {"sleep": 500}, {"eval": self.STAR_HIT},
                         {"hover": "#aside-foot"}, {"sleep": 500}, {"eval": self.STAR_HIT})
         folded, opened, again = got[4]["eval"], got[7]["eval"], got[-1]["eval"]
-        self.assertEqual(folded["review"], [True, True])     # the front plate: its link and its cross
+        self.assertEqual(folded["review"], [True, False])    # the front plate: its link; its cross shows only when open
         self.assertEqual(folded["star"], [False, False])     # the one behind: covered
         self.assertFalse(folded["apart"])
-        self.assertTrue(4 <= folded["peek"] <= 16, folded)   # a strip of it shows over the front one
+        self.assertEqual((folded["peek"], folded["heights"]), (10, [40, 60]), folded)
+        self.assertEqual(folded["widths"][1], folded["card"])
+        self.assertAlmostEqual(folded["widths"][0], folded["card"] * 0.95, delta=1)
         self.assertEqual(opened["review"], [True, True])
         self.assertEqual(opened["star"], [True, True])       # under the pointer both are whole and can be used
         self.assertTrue(opened["apart"], opened)
+        self.assertEqual((opened["heights"], opened["gap"], opened["widths"]), ([60, 60], 8, [opened["card"]] * 2), opened)
         self.assertEqual(again["star"], [False, False])      # the pointer left: folded again
         self.assertFalse(again["apart"])
 
     def test_a_tap_opens_the_star_stack_on_a_touch_screen_and_a_tap_elsewhere_folds_it(self):
-        # no pointer to hover on a phone: a tap on the stack (not on its link or a cross) opens it; a tap elsewhere folds it.
-        # The front plate's link and cross work at once, without opening the stack first
+        # no pointer to hover on a phone: the first tap on the folded stack opens it (it does not follow the front link: the
+        # person has not seen the plates yet); open, a tap on a plate is its link; a tap elsewhere folds it. Open, the stack
+        # is as wide as folded, the whole column
         self.star_stand()
         self.star_answer()
         got = self.page({"size": [390, 844]}, {"touch": True}, {"go": f"http://127.0.0.1:{self.port}/#/sessions"},
                         {"until": "!!document.getElementById('star-card')?.offsetWidth", "ms": 8000}, {"sleep": 400},
-                        {"eval": self.STAR_HIT}, {"tap": "#star-card [data-plate=\"review\"] .star-s"}, {"sleep": 400},
-                        {"eval": self.STAR_HIT}, {"eval": "document.getElementById('star-card').dataset.open"},
+                        {"eval": self.STAR_HIT}, {"eval": "window.__went = 0; document.addEventListener('click', (e) => {"
+                                                          " if (e.target.closest('.star-pr, .star-go')) { window.__went += !e.defaultPrevented; e.preventDefault(); } }); 1"},
+                        {"tap": "#star-card [data-plate=\"review\"] .star-s"}, {"sleep": 400},
+                        {"eval": self.STAR_HIT}, {"eval": "[document.getElementById('star-card').dataset.open, window.__went]"},
                         {"tap": "#aside-foot"}, {"sleep": 400}, {"eval": self.STAR_HIT}, {"touch": False})
         self.assertEqual(got[5]["eval"]["star"], [False, False])
-        self.assertEqual(got[5]["eval"]["review"], [True, True])
-        self.assertEqual(got[8]["eval"]["star"], [True, True])
-        self.assertEqual(got[9]["eval"], "1")
+        self.assertEqual(got[5]["eval"]["review"], [True, False])
+        self.assertEqual(got[9]["eval"]["star"], [True, True])
+        self.assertEqual(got[9]["eval"]["widths"], [got[9]["eval"]["card"]] * 2)
+        self.assertEqual(got[10]["eval"], ["1", 0])   # opened, the link was not followed
         self.assertEqual(got[-2]["eval"]["star"], [False, False])
 
     def test_a_link_of_the_star_stack_opens_its_page_and_closes_only_its_plate(self):
@@ -21429,18 +21439,20 @@ class PageInChrome(test_web.WebTest):
         self.assertTrue(icons[0].endswith("#i-star"), icons)
         self.assertTrue(icons[1].endswith("#i-close"), icons)
         self.assertEqual(icons[2], 0)   # no span drawn by a mask
-        self.assertEqual(icons[3], "rgb(229, 161, 0)")   # the star's yellow
+        self.assertEqual(icons[3], "rgb(255, 191, 36)")   # the star's yellow (#FFBF24)
 
     def test_the_cross_of_the_star_card_is_a_44_px_target_on_a_touch_screen_and_looks_the_same(self):
-        # the cross is drawn 36 px on a touch screen; a hidden zone of 4 px around it makes the tap target 44 (Classic and Clean)
+        # the cross is a 20 px circle on every screen; on a touch screen a hidden zone of 12 px around it makes the tap target
+        # 44 (Classic and Clean; on the right the screen's edge cuts the zone short). It shows on an open stack only
         self.star_stand()
         self.star_answer()
-        probe = ("(() => { const x = document.querySelector('.star-x'); const r = x.getBoundingClientRect();"
+        probe = ("(() => { document.getElementById('star-card').dataset.open = '1';"
+                 " const x = document.querySelector('.star-x'); const r = x.getBoundingClientRect();"
                  " const hit = (dx, dy) => !!document.elementFromPoint(dx, dy)?.closest('.star-x');"
                  " const a = getComputedStyle(x, '::after');"
                  " return {size: [r.width, r.height], zone: [parseFloat(a.width), parseFloat(a.height)],"
-                 " inside: [hit(r.left - 3, r.top - 3), hit(r.right + 3, r.top - 3), hit(r.left - 3, r.bottom + 3), hit(r.right + 3, r.bottom + 3)],"
-                 " outside: [hit(r.left - 6, r.top + 18), hit(r.left + 18, r.bottom + 6)]}; })()")
+                 " inside: [hit(r.left - 11, r.top - 11), hit(r.right + 3, r.top - 11), hit(r.left - 11, r.bottom + 11), hit(r.right + 3, r.bottom + 11)],"
+                 " outside: [hit(r.left - 14, r.top + 10), hit(r.left + 10, r.bottom + 14)]}; })()")
         for look in ("classic", "clean-light"):
             with self.subTest(look=look):
                 got = self.page({"size": [390, 741]}, {"touch": True}, {"go": "about:blank", **({"look": None} if look != "classic" else {})},
@@ -21448,7 +21460,7 @@ class PageInChrome(test_web.WebTest):
                                 {"go": f"http://127.0.0.1:{self.port}/#/sessions", **({"look": None} if look != "classic" else {})},   # a phone: the list is a screen of its own
                                 {"until": "!!document.getElementById('star-card')?.offsetWidth", "ms": 8000}, {"sleep": 300}, {"eval": probe}, {"touch": False})
                 seen = got[-2]["eval"]
-                self.assertEqual(seen["size"], [36, 36])   # the look does not change
+                self.assertEqual(seen["size"], [20, 20])   # the look does not change
                 self.assertEqual(seen["zone"], [44, 44])
                 self.assertEqual(seen["inside"], [True] * 4)   # the corners of the 44 px square belong to the cross
                 self.assertEqual(seen["outside"], [False] * 2)   # and not a pixel more
@@ -32517,9 +32529,9 @@ class CleanTheme(PageInChrome):
                  " a = c.getBoundingClientRect(), aside = document.querySelector('aside').getBoundingClientRect(),"
                  " foot = document.getElementById('aside-foot').getBoundingClientRect();"
                  " return [document.documentElement.classList.contains('th-clean-dark'), cs.backgroundColor.match(/\\/ ([0-9.]+)\\)/)?.[1] ?? null,"
-                 " ic.backgroundColor, getComputedStyle(c, '::before').display, p.scrollWidth <= p.clientWidth,"
+                 " ic.backgroundColor, getComputedStyle(c, '::before').display, p.querySelector('a').scrollWidth <= p.querySelector('a').clientWidth,"
                  " a.left >= aside.left && a.right <= aside.right, a.bottom <= foot.top + 1, getComputedStyle(c.querySelector('.star-go')).backgroundColor]; })()")
-        for theme, alpha, star, dark in (("core:clean-light", None, "rgb(229, 161, 0)", False), ("core:clean-dark", None, "rgb(242, 179, 61)", True)):
+        for theme, alpha, star, dark in (("core:clean-light", None, "rgb(255, 191, 36)", False), ("core:clean-dark", None, "rgb(255, 191, 36)", True)):
             with self.subTest(theme=theme):
                 got = self.page({"go": "about:blank"}, {"local": {"hub.theme": json.dumps({"id": theme})}},
                                 {"go": f"http://127.0.0.1:{self.port}/#/"},
@@ -32527,7 +32539,7 @@ class CleanTheme(PageInChrome):
                                 {"eval": "(document.querySelector('.star-x').focus(), 1)"}, {"key": "Tab"},
                                 {"eval": "document.activeElement.className"})
                 self.assertTrue(got[3]["until"])
-                self.assertEqual(got[-1]["eval"], "btn star-pr")
+                self.assertEqual(got[-1]["eval"], "star-pr")
                 seen = got[5]["eval"]
                 self.assertEqual(seen[0], dark)
                 self.assertEqual(seen[1], alpha)
@@ -32545,7 +32557,7 @@ class CleanTheme(PageInChrome):
                                  " return [has(s, '/clean/i/star.svg'), has(x, '/clean/i/close.svg'),"
                                  " getComputedStyle(s).backgroundColor, getComputedStyle(x).backgroundColor === getComputedStyle(c.querySelector('.star-x')).color]; })()"})
         self.assertTrue(got[3]["until"])
-        self.assertEqual(got[-1]["eval"], [True, True, "rgb(229, 161, 0)", True])
+        self.assertEqual(got[-1]["eval"], [True, True, "rgb(255, 191, 36)", True])
 
     def test_the_away_item_of_the_menu_has_the_forma_icon_in_clean_light_and_dark(self):
         # Clean draws its own icons (the Forma pack): the "Away…" item takes clean/i/away.svg, in the dark theme clean/id/away.svg
